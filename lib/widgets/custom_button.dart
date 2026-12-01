@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 
-enum ButtonType { primary, secondary, outline, danger, success }
+enum ButtonType { primary, secondary, outline, warning, danger, success }
 
 class CustomButton extends StatelessWidget {
   final String text;
@@ -20,7 +20,7 @@ class CustomButton extends StatelessWidget {
     this.type = ButtonType.primary,
     this.isLoading = false,
     this.isFullWidth = true,
-    this.height = 48,
+    this.height = 46,
   });
 
   @override
@@ -35,31 +35,43 @@ class CustomButton extends StatelessWidget {
         fgColor = Colors.white;
         break;
       case ButtonType.secondary:
-        bgColor = AppColors.secondary;
-        fgColor = Colors.white;
+        bgColor = const Color(0xFFF1F5F9);
+        fgColor = AppColors.textPrimary;
         break;
       case ButtonType.outline:
         bgColor = Colors.white;
-        fgColor = AppColors.primary;
-        border = const BorderSide(color: AppColors.primary, width: 1.5);
+        fgColor = AppColors.primaryText;
+        border = const BorderSide(color: AppColors.border, width: 1.1);
+        break;
+      case ButtonType.warning:
+        // Amber lembut yang harmonis dengan tema hijau botanical
+        bgColor = AppColors.statusMenungguBg;
+        fgColor = AppColors.statusMenungguText;
+        border = const BorderSide(color: AppColors.statusMenungguBorder, width: 1.0);
         break;
       case ButtonType.danger:
-        bgColor = AppColors.statusRevisi;
-        fgColor = Colors.white;
+        // Merah lembut (soft rose tint) agar nyaman dipandang tanpa menyilaukan
+        bgColor = AppColors.statusRevisiBg;
+        fgColor = AppColors.statusRevisiText;
+        border = const BorderSide(color: Color(0xFFFECACA), width: 1.0);
         break;
       case ButtonType.success:
-        bgColor = AppColors.statusSelesai;
+        // Hijau botanical elegan dengan kontras teks putih yang nyaman
+        bgColor = AppColors.primary;
         fgColor = Colors.white;
         break;
     }
 
+    final bool isDisabled = onPressed == null;
+    final Color effectiveFg = isDisabled ? AppColors.textSecondary : fgColor;
+
     final child = isLoading
         ? SizedBox(
-            width: 20,
-            height: 20,
+            width: 18,
+            height: 18,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation<Color>(fgColor),
+              valueColor: AlwaysStoppedAnimation<Color>(effectiveFg),
             ),
           )
         : Row(
@@ -67,15 +79,19 @@ class CustomButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: fgColor),
-                const SizedBox(width: 8),
+                Icon(icon, size: 17, color: effectiveFg),
+                const SizedBox(width: 7),
               ],
-              Text(
-                text,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: fgColor,
+              Flexible(
+                child: Text(
+                  text,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: effectiveFg,
+                    letterSpacing: 0.1,
+                  ),
                 ),
               ),
             ],
@@ -86,19 +102,21 @@ class CustomButton extends StatelessWidget {
       height: height,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: bgColor,
-          foregroundColor: fgColor,
+          backgroundColor: isDisabled ? const Color(0xFFE2E8F0) : bgColor,
+          foregroundColor: effectiveFg,
+          disabledBackgroundColor: const Color(0xFFE2E8F0),
+          disabledForegroundColor: AppColors.textSecondary,
           elevation: 0,
+          shadowColor: Colors.transparent,
+          side: isDisabled ? null : border,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
-            side: border ?? BorderSide.none,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
         ),
-        onPressed: isLoading ? null : onPressed,
+        onPressed: (isLoading || isDisabled) ? null : onPressed,
         child: child,
       ),
     );
   }
 }
-

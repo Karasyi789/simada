@@ -62,26 +62,31 @@ class _MahasiswaHomeScreenState extends State<MahasiswaHomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'SIMADA Mahasiswa',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              'Layanan Mahasiswa',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
             Text(
-              '${user.namaLengkap} (${user.username})',
+              '${user.namaLengkap} • ${user.username}',
               style: const TextStyle(
                 fontSize: 12,
                 color: AppColors.textSecondary,
+                fontWeight: FontWeight.w400,
               ),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Perbarui Status',
+            icon: const Icon(Icons.refresh_rounded, size: 21),
+            tooltip: 'Segarkan',
             onPressed: () => setState(() {}),
           ),
           IconButton(
-            icon: const Icon(Icons.logout_rounded),
+            icon: const Icon(Icons.logout_rounded, size: 21),
             tooltip: 'Keluar',
             onPressed: _logout,
           ),
@@ -90,8 +95,12 @@ class _MahasiswaHomeScreenState extends State<MahasiswaHomeScreen> {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.upload_file_rounded),
-        label: const Text('Ajukan Dokumen'),
+        elevation: 2,
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: const Text(
+          'Ajukan Dokumen',
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+        ),
         onPressed: () {
           Navigator.push(
             context,
@@ -112,31 +121,31 @@ class _MahasiswaHomeScreenState extends State<MahasiswaHomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ==========================================
-              // 1. LIVE STATUS MONITORING CARD
+              // 1. LIVE STATUS MONITORING SECTION
               // ==========================================
               _buildLiveMonitoringSection(liveStatus),
               const SizedBox(height: 24),
 
               // ==========================================
-              // 2. QUICK ACTION & BERKAS SAYA HEADER
+              // 2. DAFTAR DOKUMEN SAYA
               // ==========================================
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'Riwayat Pengajuan Berkas',
+                    'Riwayat Dokumen',
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
                   ),
                   Text(
-                    '${allMyDocs.length} Dokumen',
+                    '${allMyDocs.length} Berkas',
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 12.5,
                       color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -147,79 +156,74 @@ class _MahasiswaHomeScreenState extends State<MahasiswaHomeScreen> {
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
-                  children:
-                      [
-                        'Semua',
-                        AppConstants.statusMenunggu,
-                        AppConstants.statusSedangDiperiksa,
-                        AppConstants.statusRevisi,
-                        AppConstants.statusSelesai,
-                      ].map((filter) {
-                        final isSelected = _selectedFilter == filter;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: FilterChip(
-                            selected: isSelected,
-                            label: Text(filter),
-                            labelStyle: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                              color: isSelected
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
-                            ),
-                            backgroundColor: Colors.white,
-                            selectedColor: AppColors.primary,
-                            showCheckmark: false,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                              side: BorderSide(
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.border,
-                              ),
-                            ),
-                            onSelected: (val) {
-                              setState(() => _selectedFilter = filter);
-                            },
+                  children: [
+                    'Semua',
+                    AppConstants.statusMenunggu,
+                    AppConstants.statusSedangDiperiksa,
+                    AppConstants.statusRevisi,
+                    AppConstants.statusSelesai,
+                  ].map((filter) {
+                    final isSelected = _selectedFilter == filter;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        selected: isSelected,
+                        label: Text(filter),
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                          color: isSelected ? Colors.white : AppColors.textPrimary,
+                        ),
+                        backgroundColor: Colors.white,
+                        selectedColor: AppColors.primary,
+                        showCheckmark: false,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          side: BorderSide(
+                            color: isSelected ? AppColors.primary : AppColors.border,
+                            width: 1,
                           ),
-                        );
-                      }).toList(),
+                        ),
+                        onSelected: (val) {
+                          setState(() => _selectedFilter = filter);
+                        },
+                      ),
+                    );
+                  }).toList(),
                 ),
               ),
               const SizedBox(height: 16),
 
-              // Document List
+              // Daftar Dokumen
               if (filteredDocs.isEmpty)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(32),
+                  padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Column(
                     children: [
                       Icon(
-                        Icons.folder_open_rounded,
-                        size: 48,
-                        color: Colors.grey.shade400,
+                        Icons.description_outlined,
+                        size: 40,
+                        color: AppColors.textTertiary,
                       ),
                       const SizedBox(height: 12),
                       const Text(
-                        'Belum Ada Dokumen',
+                        'Belum ada pengajuan dokumen',
                         style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       const Text(
-                        'Silakan klik "Ajukan Dokumen" di bawah untuk mengunggah proposal atau skripsi.',
+                        'Dokumen yang Anda ajukan akan muncul di sini beserta status antrean pemeriksaannya.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12,
@@ -234,7 +238,7 @@ class _MahasiswaHomeScreenState extends State<MahasiswaHomeScreen> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: filteredDocs.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final doc = filteredDocs[index];
                     final dosen = _repo.getUserById(doc.dosenId);
@@ -246,15 +250,14 @@ class _MahasiswaHomeScreenState extends State<MahasiswaHomeScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                DetailDokumenScreen(dokumenId: doc.dokumenId),
+                            builder: (_) => DetailDokumenScreen(dokumenId: doc.dokumenId),
                           ),
                         );
                       },
                     );
                   },
                 ),
-              const SizedBox(height: 80), // spacing for FAB
+              const SizedBox(height: 80),
             ],
           ),
         ),
@@ -266,38 +269,42 @@ class _MahasiswaHomeScreenState extends State<MahasiswaHomeScreen> {
     if (liveStatus == null) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(
-                Icons.check_circle_outline,
-                color: AppColors.secondary,
-                size: 28,
+                Icons.check_circle_outline_rounded,
+                color: AppColors.statusSelesai,
+                size: 20,
               ),
             ),
-            const SizedBox(width: 14),
-            Expanded(
+            const SizedBox(width: 12),
+            const Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
+                children: [
                   Text(
                     'Tidak Ada Antrean Aktif',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Semua berkas Anda telah selesai diproses atau belum ada berkas baru yang diajukan.',
+                    'Semua berkas Anda telah selesai atau belum ada pengajuan baru.',
                     style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
@@ -321,65 +328,46 @@ class _MahasiswaHomeScreenState extends State<MahasiswaHomeScreen> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isBeingProcessed
-              ? [const Color(0xFF1E3A8A), const Color(0xFF2563EB)]
-              : [const Color(0xFF0F172A), const Color(0xFF1E293B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
+        color: AppColors.primaryDark,
+        borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: (isBeingProcessed ? AppColors.primary : Colors.black)
-                .withOpacity(0.2),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Badge Real-time Live
+          // Tag & Header
           Row(
             children: [
               Container(
-                width: 10,
-                height: 10,
+                width: 8,
+                height: 8,
                 decoration: BoxDecoration(
-                  color: isBeingProcessed
-                      ? const Color(0xFF4ADE80)
-                      : const Color(0xFFFBBF24),
+                  color: isBeingProcessed ? const Color(0xFF34D399) : const Color(0xFFFBBF24),
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          (isBeingProcessed
-                                  ? const Color(0xFF4ADE80)
-                                  : const Color(0xFFFBBF24))
-                              .withOpacity(0.6),
-                      blurRadius: 8,
-                    ),
-                  ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 7),
               Text(
-                'LIVE STATUS MONITORING (FIFO)',
-                style: TextStyle(
+                isBeingProcessed ? 'SEDANG DIPROSES' : 'STATUS ANTREAN AKTIF',
+                style: const TextStyle(
                   fontSize: 11,
-                  letterSpacing: 1.1,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white.withOpacity(0.9),
+                  letterSpacing: 0.5,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
                 ),
               ),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
+                  color: Colors.white.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -387,92 +375,99 @@ class _MahasiswaHomeScreenState extends State<MahasiswaHomeScreen> {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // Main Live Status Banner
+          // Pesan Status Utama
           if (isBeingProcessed) ...[
             const Text(
-              'SEDANG DIPERIKSA SEKARANG',
+              'Dokumen Sedang Diperiksa',
               style: TextStyle(
-                color: Color(0xFF4ADE80),
-                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
                 fontSize: 16,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'Dokumen Anda sedang dibuka dan ditinjau oleh ${dosen?.namaLengkap ?? "Dosen"}.',
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              'Sedang ditinjau oleh ${dosen?.namaLengkap ?? "Dosen Pembimbing"}.',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.8),
+                fontSize: 12.5,
+              ),
             ),
           ] else ...[
             RichText(
               text: TextSpan(
                 style: const TextStyle(color: Colors.white, fontSize: 14),
                 children: [
-                  const TextSpan(text: 'Antrean Anda saat ini nomor urut '),
+                  const TextSpan(text: 'Antrean Anda saat ini urutan '),
                   TextSpan(
-                    text: '$currentPos ',
+                    text: '#$currentPos',
                     style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                       color: Color(0xFFFBBF24),
                     ),
                   ),
                   TextSpan(
-                    text: 'dari $totalQ mahasiswa',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    text: ' dari $totalQ berkas',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'Dosen Tujuan: ${dosen?.namaLengkap ?? "Dosen"}',
+              'Pemeriksa: ${dosen?.namaLengkap ?? "Dosen Pembimbing"}',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.85),
-                fontSize: 13,
+                color: Colors.white.withValues(alpha: 0.8),
+                fontSize: 12.5,
               ),
             ),
           ],
           const SizedBox(height: 14),
 
-          // Progress Bar / Queue Position Indicator
+          // Progress Bar Lembut
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: totalQ > 0 ? (totalQ - currentPos + 1) / totalQ : 1.0,
-              backgroundColor: Colors.white.withOpacity(0.2),
+              backgroundColor: Colors.white.withValues(alpha: 0.15),
               valueColor: AlwaysStoppedAnimation<Color>(
-                isBeingProcessed
-                    ? const Color(0xFF4ADE80)
-                    : const Color(0xFFFBBF24),
+                isBeingProcessed ? const Color(0xFF34D399) : const Color(0xFFFBBF24),
               ),
-              minHeight: 8,
+              minHeight: 4,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
-          // Bottom card metadata & link
+          // Footer Kartu
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
-                  const Icon(
-                    Icons.timer_outlined,
-                    size: 14,
-                    color: Colors.white70,
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 13,
+                    color: Colors.white.withValues(alpha: 0.7),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Text(
-                    'Estimasi tunggu: ~$estWait menit',
-                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    'Estimasi: ~$estWait menit',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      fontSize: 11.5,
+                    ),
                   ),
                 ],
               ),
@@ -481,23 +476,26 @@ class _MahasiswaHomeScreenState extends State<MahasiswaHomeScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) =>
-                          DetailDokumenScreen(dokumenId: doc.dokumenId),
+                      builder: (_) => DetailDokumenScreen(dokumenId: doc.dokumenId),
                     ),
                   );
                 },
                 child: Row(
-                  children: const [
+                  children: [
                     Text(
                       'Lihat Detail',
                       style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontWeight: FontWeight.w600,
                         fontSize: 12,
-                        decoration: TextDecoration.underline,
                       ),
                     ),
-                    Icon(Icons.chevron_right, size: 16, color: Colors.white),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
                   ],
                 ),
               ),

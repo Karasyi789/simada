@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../core/constants/app_colors.dart';
@@ -27,6 +28,7 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
   String? _selectedDosenId;
   String? _selectedFilePath;
   String? _selectedFileName;
+  Uint8List? _selectedFileBytes;
   double _selectedFileSizeMb = 0.0;
   bool _isPickingFile = false;
   bool _isUploading = false;
@@ -45,8 +47,6 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
     super.dispose();
   }
 
-  /// Membuka dialog direktori penyimpanan perangkat (Laptop/HP/PC)
-  /// Membatasi ekstensi hanya untuk file .pdf dan maks 10 MB
   Future<void> _pickPdfFile() async {
     setState(() => _isPickingFile = true);
 
@@ -56,29 +56,30 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
         allowedExtensions: ['pdf'],
       );
 
-      // Tangani kondisi jika pengguna memilih file
       if (files.isNotEmpty) {
         final file = files.first;
-        final lengthInBytes = file.lengthSync() ?? (await file.length()) ?? 0;
+        final bytes = await file.readAsBytes();
+        final lengthInBytes =
+            file.lengthSync() ?? (await file.length()) ?? bytes.length;
         final sizeMb = lengthInBytes > 0 ? (lengthInBytes / (1024 * 1024)) : 0.0;
 
-        // Validasi ukuran dokumen maksimal 10 MB
         if (sizeMb > 10.0) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('Ukuran file melebihi batas maksimal 10 MB!'),
                 backgroundColor: AppColors.statusRevisi,
+                behavior: SnackBarBehavior.floating,
               ),
             );
           }
           return;
         }
 
-        // Simpan path dan detail file ke dalam state form
         setState(() {
           _selectedFilePath = file.path;
           _selectedFileName = file.name;
+          _selectedFileBytes = bytes;
           _selectedFileSizeMb = double.parse(sizeMb.toStringAsFixed(2));
         });
 
@@ -90,16 +91,17 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
               ),
               backgroundColor: AppColors.statusProses,
               duration: const Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
             ),
           );
         }
       } else {
-        // Tangani kondisi aman jika pengguna membatalkan pilihan file (cancel dialog)
         if (mounted && _selectedFileName == null) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Pemilihan berkas PDF dibatalkan.'),
               duration: Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
             ),
           );
         }
@@ -108,8 +110,9 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Gagal membuka direktori perangkat: $e'),
+            content: Text('Gagal membuka berkas: $e'),
             backgroundColor: AppColors.statusRevisi,
+            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -126,8 +129,9 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
     if (_selectedDosenId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Harap pilih Dosen tujuan!'),
+          content: Text('Harap pilih Dosen tujuan.'),
           backgroundColor: AppColors.statusRevisi,
+          behavior: SnackBarBehavior.floating,
         ),
       );
       return;
@@ -136,8 +140,9 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
     if (_selectedFileName == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Harap pilih file PDF dokumen yang akan diunggah!'),
+          content: Text('Harap pilih berkas PDF yang akan diunggah.'),
           backgroundColor: AppColors.statusRevisi,
+          behavior: SnackBarBehavior.floating,
         ),
       );
       return;
@@ -153,6 +158,7 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
         kategori: _selectedKategori,
         fileName: _selectedFileName!,
         filePath: _selectedFilePath,
+        fileBytes: _selectedFileBytes,
         fileSizeMb: _selectedFileSizeMb,
       );
 
@@ -163,44 +169,49 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
           context: context,
           barrierDismissible: false,
           builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Row(
               children: const [
-                Icon(Icons.check_circle, color: AppColors.statusSelesai, size: 28),
+                Icon(Icons.check_circle_rounded, color: AppColors.statusSelesai, size: 24),
                 SizedBox(width: 8),
-                Text('Pengajuan Berhasil!'),
+                Text(
+                  'Pengajuan Berhasil',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
               ],
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Berkas telah terdaftar dalam sistem antrean FIFO secara otomatis.',
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                Text(
+                  'Dokumen "${doc.judulDokumen}" telah berhasil masuk ke antrean FIFO dosen pemeriksa.',
+                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 14),
                 Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ID Berkas: #${doc.dokumenId}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        'ID Dokumen: #${doc.dokumenId}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Waktu Masuk: ${doc.createdAt.hour.toString().padLeft(2, '0')}:${doc.createdAt.minute.toString().padLeft(2, '0')} WIB',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       const Text(
-                        'Posisi: Menunggu Antrean Panggilan Dosen',
-                        style: TextStyle(fontSize: 12, color: AppColors.primary),
+                        'Status: Menunggu Pemeriksaan',
+                        style: TextStyle(fontSize: 11.5, color: AppColors.primary),
                       ),
                     ],
                   ),
@@ -210,8 +221,8 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
             actions: [
               ElevatedButton(
                 onPressed: () {
-                  Navigator.pop(ctx); // pop dialog
-                  Navigator.pop(context); // pop screen back to home
+                  Navigator.pop(ctx);
+                  Navigator.pop(context);
                 },
                 child: const Text('Ke Halaman Utama'),
               ),
@@ -229,251 +240,222 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Pengajuan Dokumen Baru'),
+        title: const Text('Ajukan Dokumen'),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Info Box FIFO
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFBFDBFE)),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Info Singkat FIFO
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoftBg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.primarySoftBorder),
+                    ),
+                    child: Row(
+                      children: const [
+                        Icon(Icons.info_outline_rounded, color: AppColors.primaryText, size: 18),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Sistem menerapkan antrean otomatis FIFO (First-In, First-Out). Urutan bimbingan ditentukan dari waktu pengajuan.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.primaryDark,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Row(
-                    children: const [
-                      Icon(Icons.info_outline, color: AppColors.primary, size: 22),
-                      SizedBox(width: 10),
-                      Expanded(
+                  const SizedBox(height: 24),
+
+                  // Kategori Dokumen
+                  const Text(
+                    'Kategori Dokumen',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  ),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedKategori,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.category_outlined, size: 20, color: AppColors.textSecondary),
+                    ),
+                    items: AppConstants.kategoriDokumen.map((kategori) {
+                      return DropdownMenuItem(
+                        value: kategori,
+                        child: Text(kategori, style: const TextStyle(fontSize: 13.5)),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) setState(() => _selectedKategori = val);
+                    },
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Dosen Tujuan
+                  const Text(
+                    'Dosen Pembimbing / Pemeriksa',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  ),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedDosenId,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.school_outlined, size: 20, color: AppColors.textSecondary),
+                    ),
+                    items: dosenList.map((dosen) {
+                      return DropdownMenuItem(
+                        value: dosen.userId,
                         child: Text(
-                          'Sistem SIMADA menerapkan antrean FIFO (First-In, First-Out). Berkas Anda akan diproses tepat sesuai urutan detik pengunggahan.',
-                          style: TextStyle(fontSize: 12, color: AppColors.primaryDark),
+                          '${dosen.namaLengkap} (${dosen.username})',
+                          style: const TextStyle(fontSize: 13.5),
                         ),
-                      ),
-                    ],
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      setState(() => _selectedDosenId = val);
+                    },
                   ),
-                ),
-                const SizedBox(height: 20),
+                  const SizedBox(height: 18),
 
-                // Form Container
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
+                  // Judul Dokumen
+                  const Text(
+                    'Judul / Topik Pengajuan',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _judulController,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      hintText: 'Masukkan judul lengkap proposal, laporan, atau berkas Anda...',
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return 'Judul pengajuan wajib diisi';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Berkas PDF
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // Kategori Dokumen
                       const Text(
-                        'Kategori Dokumen *',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                        'Berkas Dokumen PDF',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                       ),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        value: _selectedKategori,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.category_outlined),
-                        ),
-                        items: AppConstants.kategoriDokumen.map((kategori) {
-                          return DropdownMenuItem(
-                            value: kategori,
-                            child: Text(kategori),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          if (val != null) setState(() => _selectedKategori = val);
-                        },
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Dosen Tujuan
-                      const Text(
-                        'Pilih Dosen Tujuan / Pemeriksa *',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        value: _selectedDosenId,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.person_outline),
-                        ),
-                        items: dosenList.map((dosen) {
-                          return DropdownMenuItem(
-                            value: dosen.userId,
-                            child: Text('${dosen.namaLengkap} (${dosen.username})'),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          setState(() => _selectedDosenId = val);
-                        },
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Judul Dokumen
-                      const Text(
-                        'Judul Dokumen / Topik Bimbingan *',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _judulController,
-                        maxLines: 3,
-                        decoration: const InputDecoration(
-                          hintText: 'Masukkan judul lengkap proposal atau dokumen Anda...',
-                        ),
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Judul dokumen wajib diisi';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 20),
-
-                      // File Picker Section (PDF format, max size)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Unggah Berkas PDF (Maks. 10 MB) *',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                          ),
-                          if (_selectedFileName != null)
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              icon: const Icon(Icons.refresh_rounded, size: 14),
-                              label: const Text('Ganti File', style: TextStyle(fontSize: 11)),
-                              onPressed: _isUploading ? null : _pickPdfFile,
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      InkWell(
-                        onTap: _isUploading ? null : _pickPdfFile,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-                          decoration: BoxDecoration(
-                            color: _selectedFileName != null
-                                ? const Color(0xFFF0FDF4)
-                                : const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: _selectedFileName != null
-                                  ? AppColors.statusSelesai
-                                  : AppColors.border,
-                              width: _selectedFileName != null ? 1.6 : 1,
-                              style: BorderStyle.solid,
+                      if (_selectedFileName != null)
+                        GestureDetector(
+                          onTap: _isUploading ? null : _pickPdfFile,
+                          child: const Text(
+                            'Ganti Berkas',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          child: _isPickingFile
-                              ? Column(
-                                  children: const [
-                                    SizedBox(
-                                      width: 28,
-                                      height: 28,
-                                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                                    ),
-                                    SizedBox(height: 10),
-                                    Text(
-                                      'Membuka direktori perangkat...',
-                                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                                    ),
-                                  ],
-                                )
-                              : Column(
-                                  children: [
-                                    Icon(
-                                      _selectedFileName != null
-                                          ? Icons.picture_as_pdf_rounded
-                                          : Icons.folder_open_rounded,
-                                      size: 38,
-                                      color: _selectedFileName != null
-                                          ? Colors.redAccent
-                                          : AppColors.primary,
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      _selectedFileName ?? 'Buka Direktori & Pilih File PDF',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: _selectedFileName != null
-                                            ? AppColors.textPrimary
-                                            : AppColors.primary,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _selectedFileName != null
-                                          ? 'Ukuran: $_selectedFileSizeMb MB • Berkas siap diunggah'
-                                          : 'Format dibatasi khusus: .pdf (Maksimum 10 MB)',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: _selectedFileName != null
-                                            ? AppColors.statusSelesai
-                                            : AppColors.textSecondary,
-                                        fontWeight: _selectedFileName != null
-                                            ? FontWeight.w600
-                                            : FontWeight.normal,
-                                      ),
-                                    ),
-                                    if (_selectedFilePath != null) ...[
-                                      const SizedBox(height: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(4),
-                                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                                        ),
-                                        child: Text(
-                                          'Path: $_selectedFilePath',
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            color: Color(0xFF64748B),
-                                            fontFamily: 'monospace',
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
                         ),
-                      ),
-                      const SizedBox(height: 28),
-
-                      // Submit Button (hanya aktif jika file sudah dipilih ke dalam state form)
-                      CustomButton(
-                        text: _selectedFileName == null
-                            ? 'Pilih File PDF Dahulu (Tombol Dikunci)'
-                            : 'Unggah & Ambil Nomor Antrean (FIFO)',
-                        icon: Icons.send_rounded,
-                        isLoading: _isUploading,
-                        onPressed: (_selectedFileName != null && !_isUploading) ? _submit : null,
-                      ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 8),
+
+                  InkWell(
+                    onTap: _isUploading ? null : _pickPdfFile,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+                      decoration: BoxDecoration(
+                        color: _selectedFileName != null ? const Color(0xFFF8FAFC) : Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _selectedFileName != null ? AppColors.primary : AppColors.border,
+                          width: _selectedFileName != null ? 1.4 : 1.0,
+                        ),
+                      ),
+                      child: _isPickingFile
+                          ? Column(
+                              children: const [
+                                SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                                SizedBox(height: 10),
+                                Text(
+                                  'Membuka direktori perangkat...',
+                                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                Icon(
+                                  _selectedFileName != null
+                                      ? Icons.picture_as_pdf_rounded
+                                      : Icons.upload_file_rounded,
+                                  size: 34,
+                                  color: _selectedFileName != null
+                                      ? const Color(0xFFDC2626)
+                                      : AppColors.primary,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _selectedFileName ?? 'Pilih Berkas PDF dari Perangkat',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _selectedFileName != null
+                                        ? AppColors.textPrimary
+                                        : AppColors.primary,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _selectedFileName != null
+                                      ? 'Ukuran: $_selectedFileSizeMb MB • Siap diajukan'
+                                      : 'Maksimal 10 MB (Format PDF)',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: _selectedFileName != null
+                                        ? AppColors.statusSelesai
+                                        : AppColors.textSecondary,
+                                    fontWeight: _selectedFileName != null
+                                        ? FontWeight.w500
+                                        : FontWeight.normal,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+
+                  // Tombol Kirim Pengajuan
+                  CustomButton(
+                    text: 'Kirim Pengajuan Dokumen',
+                    icon: Icons.send_rounded,
+                    isLoading: _isUploading,
+                    onPressed: _selectedFileName != null ? _submit : null,
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
             ),
           ),
         ),
@@ -481,4 +463,3 @@ class _PengajuanDokumenScreenState extends State<PengajuanDokumenScreen> {
     );
   }
 }
-

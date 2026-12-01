@@ -264,6 +264,7 @@ class SimadaRepository extends ChangeNotifier {
     required String kategori,
     required String fileName,
     String? filePath,
+    Uint8List? fileBytes,
     double fileSizeMb = 1.5,
   }) {
     final now = DateTime.now();
@@ -282,6 +283,7 @@ class SimadaRepository extends ChangeNotifier {
       filePath: filePath ?? 'dokumen/${now.year}/$fileName',
       fileName: fileName,
       fileSizeMb: fileSizeMb,
+      fileBytes: fileBytes,
       status: AppConstants.statusMenunggu,
       createdAt: now,
     );
@@ -311,6 +313,7 @@ class SimadaRepository extends ChangeNotifier {
     required int dokumenId,
     required String fileName,
     String? filePath,
+    Uint8List? fileBytes,
     double fileSizeMb = 1.8,
   }) {
     final docIndex = _documents.indexWhere((d) => d.dokumenId == dokumenId);
@@ -324,6 +327,7 @@ class SimadaRepository extends ChangeNotifier {
       fileName: fileName,
       filePath: filePath ?? 'dokumen/${now.year}/revisi_$fileName',
       fileSizeMb: fileSizeMb,
+      fileBytes: fileBytes,
       status: AppConstants.statusMenunggu,
       createdAt: now, // Urutan antrean baru berdasarkan timestamp pengajuan revisi
       updatedAt: now,

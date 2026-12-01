@@ -40,16 +40,18 @@ class _LaporanAktivitasScreenState extends State<LaporanAktivitasScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
             Icon(
               format == 'Excel'
                   ? Icons.table_chart_rounded
                   : Icons.picture_as_pdf_rounded,
-              color: format == 'Excel' ? Colors.green : Colors.red,
+              color: format == 'Excel' ? AppColors.statusSelesai : const Color(0xFFDC2626),
+              size: 22,
             ),
             const SizedBox(width: 8),
-            Text('Ekspor Laporan $format'),
+            Text('Ekspor Laporan $format', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           ],
         ),
         content: Column(
@@ -57,7 +59,7 @@ class _LaporanAktivitasScreenState extends State<LaporanAktivitasScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'File rekapitulasi pengajuan dokumen bimbingan akademik (${_repo.documents.length} data) siap diunduh untuk keperluan akreditasi BAN-PT / LAM-INFOKOM.',
+              'Rekapitulasi berkas bimbingan akademik (${_repo.documents.length} dokumen) siap diunduh.',
               style: const TextStyle(
                 fontSize: 13,
                 color: AppColors.textSecondary,
@@ -65,14 +67,15 @@ class _LaporanAktivitasScreenState extends State<LaporanAktivitasScreen>
             ),
             const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.border),
               ),
               child: Text(
-                'Nama Berkas: REKAP_SIMADA_AKREDITASI_${DateTime.now().year}_${format.toLowerCase()}.${format == "Excel" ? "xlsx" : "pdf"}',
-                style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                'REKAP_SIMADA_${DateTime.now().year}_${format.toLowerCase()}.${format == "Excel" ? "xlsx" : "pdf"}',
+                style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppColors.textPrimary),
               ),
             ),
           ],
@@ -80,21 +83,20 @@ class _LaporanAktivitasScreenState extends State<LaporanAktivitasScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Tutup'),
+            child: const Text('Batal'),
           ),
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(
-                    'Laporan $format berhasil diekspor dan disimpan!',
-                  ),
+                  content: Text('Laporan $format berhasil diunduh.'),
                   backgroundColor: AppColors.statusSelesai,
+                  behavior: SnackBarBehavior.floating,
                 ),
               );
             },
-            child: const Text('Unduh File'),
+            child: const Text('Unduh Berkas'),
           ),
         ],
       ),
@@ -109,66 +111,62 @@ class _LaporanAktivitasScreenState extends State<LaporanAktivitasScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Laporan & Log Aktivitas'),
+        title: const Text('Laporan & Log Sistem'),
         bottom: TabBar(
           controller: _tabController,
           labelColor: AppColors.primary,
           unselectedLabelColor: AppColors.textSecondary,
           indicatorColor: AppColors.primary,
+          labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           tabs: const [
-            Tab(
-              icon: Icon(Icons.table_rows_rounded),
-              text: 'Rekapitulasi Berkas',
-            ),
-            Tab(
-              icon: Icon(Icons.history_toggle_off_rounded),
-              text: 'Log Audit Sistem',
-            ),
+            Tab(text: 'Rekapitulasi Berkas'),
+            Tab(text: 'Log Audit'),
           ],
         ),
       ),
       body: TabBarView(
         controller: _tabController,
         children: [
-          // TAB 1: Rekapitulasi Berkas untuk Akreditasi
+          // TAB 1: Rekapitulasi Berkas
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Export Action Bar
+                // Tombol Aksi Ekspor
                 Row(
                   children: [
                     Expanded(
                       child: CustomButton(
-                        text: 'Ekspor Excel (.xlsx)',
-                        icon: Icons.table_view_rounded,
+                        text: 'Ekspor Excel',
+                        icon: Icons.table_chart_outlined,
                         type: ButtonType.secondary,
                         onPressed: () => _simulateExport('Excel'),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: CustomButton(
-                        text: 'Cetak Laporan PDF',
-                        icon: Icons.picture_as_pdf,
+                        text: 'Cetak PDF',
+                        icon: Icons.picture_as_pdf_outlined,
                         type: ButtonType.primary,
                         onPressed: () => _simulateExport('PDF'),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 Text(
-                  'Data Rekapitulasi Pengajuan Dokumen (${docs.length} entri):',
+                  'Data Pengajuan Dokumen (${docs.length} entri):',
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 10),
 
-                // Table View
+                // Tabel Rekapitulasi
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
@@ -181,64 +179,28 @@ class _LaporanAktivitasScreenState extends State<LaporanAktivitasScreen>
                       child: SingleChildScrollView(
                         child: DataTable(
                           columnSpacing: 20,
-                          headingRowColor: MaterialStateProperty.all(
+                          headingRowColor: WidgetStateProperty.all(
                             const Color(0xFFF8FAFC),
                           ),
                           columns: const [
-                            DataColumn(
-                              label: Text(
-                                'ID Berkas',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Mahasiswa (NIM)',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Kategori',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Dosen Pemeriksa',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Status',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                            DataColumn(
-                              label: Text(
-                                'Waktu Masuk FIFO',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ),
+                            DataColumn(label: Text('ID', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                            DataColumn(label: Text('Mahasiswa (NIM)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                            DataColumn(label: Text('Kategori', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                            DataColumn(label: Text('Dosen Pemeriksa', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                            DataColumn(label: Text('Status', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
+                            DataColumn(label: Text('Waktu Masuk', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
                           ],
                           rows: docs.map((doc) {
                             final mhs = _repo.getUserById(doc.mahasiswaId);
                             final dsn = _repo.getUserById(doc.dosenId);
                             return DataRow(
                               cells: [
-                                DataCell(Text('#${doc.dokumenId}')),
-                                DataCell(
-                                  Text(
-                                    '${mhs?.namaLengkap ?? "-"} (${mhs?.username ?? "-"})',
-                                  ),
-                                ),
-                                DataCell(Text(doc.kategori)),
-                                DataCell(Text(dsn?.namaLengkap ?? "-")),
+                                DataCell(Text('#${doc.dokumenId}', style: const TextStyle(fontSize: 12))),
+                                DataCell(Text('${mhs?.namaLengkap ?? "-"} (${mhs?.username ?? "-"})', style: const TextStyle(fontSize: 12))),
+                                DataCell(Text(doc.kategori, style: const TextStyle(fontSize: 12))),
+                                DataCell(Text(dsn?.namaLengkap ?? "-", style: const TextStyle(fontSize: 12))),
                                 DataCell(StatusBadge(status: doc.status)),
-                                DataCell(
-                                  Text(DateFormatter.formatFull(doc.createdAt)),
-                                ),
+                                DataCell(Text(DateFormatter.formatFull(doc.createdAt), style: const TextStyle(fontSize: 12))),
                               ],
                             );
                           }).toList(),
@@ -251,9 +213,9 @@ class _LaporanAktivitasScreenState extends State<LaporanAktivitasScreen>
             ),
           ),
 
-          // TAB 2: Log Audit Sistem Real-time
+          // TAB 2: Log Audit
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -261,18 +223,16 @@ class _LaporanAktivitasScreenState extends State<LaporanAktivitasScreen>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Log Aktivitas Real-time (Audit Trail)',
+                      'Riwayat Aktivitas Sistem',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         fontSize: 14,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     Text(
-                      '${logs.length} Peristiwa',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
+                      '${logs.length} Log',
+                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                     ),
                   ],
                 ),
@@ -283,18 +243,10 @@ class _LaporanAktivitasScreenState extends State<LaporanAktivitasScreen>
                     decoration: BoxDecoration(
                       color: const Color(0xFF0F172A),
                       borderRadius: BorderRadius.circular(12),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Colors.black26,
-                          blurRadius: 6,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
                     ),
                     child: ListView.separated(
                       itemCount: logs.length,
-                      separatorBuilder: (_, __) =>
-                          const Divider(color: Color(0xFF334155), height: 12),
+                      separatorBuilder: (_, _) => const Divider(color: Color(0xFF1E293B), height: 10),
                       itemBuilder: (context, index) {
                         final logText = logs[index];
                         return Text(
@@ -302,7 +254,7 @@ class _LaporanAktivitasScreenState extends State<LaporanAktivitasScreen>
                           style: const TextStyle(
                             color: Color(0xFF38BDF8),
                             fontFamily: 'Courier',
-                            fontSize: 12,
+                            fontSize: 11.5,
                             height: 1.4,
                           ),
                         );

@@ -7,7 +7,11 @@ class StatusBadge extends StatelessWidget {
   final String status;
   final bool isLarge;
 
-  const StatusBadge({super.key, required this.status, this.isLarge = false});
+  const StatusBadge({
+    super.key,
+    required this.status,
+    this.isLarge = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,51 +22,55 @@ class StatusBadge extends StatelessWidget {
     switch (status) {
       case AppConstants.statusMenunggu:
         bg = AppColors.statusMenungguBg;
-        textColor = const Color(0xFFB45309);
-        icon = Icons.access_time_rounded;
+        textColor = AppColors.statusMenungguText;
+        icon = Icons.hourglass_empty_rounded;
         break;
       case AppConstants.statusSedangDiperiksa:
         bg = AppColors.statusProsesBg;
-        textColor = const Color(0xFF1D4ED8);
+        textColor = AppColors.statusProsesText;
         icon = Icons.sync_rounded;
         break;
       case AppConstants.statusRevisi:
         bg = AppColors.statusRevisiBg;
-        textColor = const Color(0xFFB91C1C);
-        icon = Icons.edit_note_rounded;
+        textColor = AppColors.statusRevisiText;
+        icon = Icons.info_outline_rounded;
         break;
       case AppConstants.statusSelesai:
         bg = AppColors.statusSelesaiBg;
-        textColor = const Color(0xFF047857);
-        icon = Icons.check_circle_rounded;
+        textColor = AppColors.statusSelesaiText;
+        icon = Icons.check_circle_outline_rounded;
         break;
       default:
-        bg = AppColors.divider;
+        bg = const Color(0xFFF1F5F9);
         textColor = AppColors.textSecondary;
-        icon = Icons.info_outline_rounded;
+        icon = Icons.help_outline_rounded;
     }
 
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: isLarge ? 12 : 8,
-        vertical: isLarge ? 6 : 3,
+        horizontal: isLarge ? 12 : 9,
+        vertical: isLarge ? 5 : 3.5,
       ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.blue, width: 1.0),
+        border: Border.all(
+          color: textColor.withValues(alpha: 0.15),
+          width: 0.8,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: isLarge ? 16 : 13, color: textColor),
-          const SizedBox(width: 4),
+          Icon(icon, size: isLarge ? 15 : 12, color: textColor),
+          const SizedBox(width: 4.5),
           Text(
             status,
             style: TextStyle(
               color: textColor,
-              fontSize: isLarge ? 13 : 11,
-              fontWeight: FontWeight.w700,
+              fontSize: isLarge ? 12.5 : 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
             ),
           ),
         ],

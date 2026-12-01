@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 class DocumentModel {
   final int dokumenId;
   final String mahasiswaId;
@@ -7,6 +9,7 @@ class DocumentModel {
   final String filePath;
   final String fileName;
   final double fileSizeMb;
+  final Uint8List? fileBytes;
   final String status; // 'Menunggu', 'Sedang Diperiksa', 'Revisi', 'Selesai'
   final DateTime createdAt; // Kunci utama algoritma FIFO
   final DateTime updatedAt;
@@ -21,6 +24,7 @@ class DocumentModel {
     required this.filePath,
     required this.fileName,
     this.fileSizeMb = 1.8,
+    this.fileBytes,
     required this.status,
     required this.createdAt,
     DateTime? updatedAt,
@@ -41,6 +45,7 @@ class DocumentModel {
     String? filePath,
     String? fileName,
     double? fileSizeMb,
+    Uint8List? fileBytes,
     String? status,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -55,6 +60,7 @@ class DocumentModel {
       filePath: filePath ?? this.filePath,
       fileName: fileName ?? this.fileName,
       fileSizeMb: fileSizeMb ?? this.fileSizeMb,
+      fileBytes: fileBytes ?? this.fileBytes,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -79,4 +85,3 @@ class DocumentModel {
     };
   }
 }
-
