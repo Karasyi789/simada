@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../core/constants/app_colors.dart';
@@ -23,6 +24,7 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
 
   String? _selectedFilePath;
   String? _selectedFileName;
+  Uint8List? _selectedFileBytes;
   double _selectedFileSizeMb = 0.0;
   bool _isPickingFile = false;
   bool _isSubmitting = false;
@@ -44,7 +46,9 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
 
       if (files.isNotEmpty) {
         final file = files.first;
-        final lengthInBytes = file.lengthSync() ?? (await file.length()) ?? 0;
+        final bytes = await file.readAsBytes();
+        final lengthInBytes =
+            file.lengthSync() ?? (await file.length()) ?? bytes.length;
         final sizeMb = lengthInBytes > 0 ? (lengthInBytes / (1024 * 1024)) : 0.0;
 
         if (sizeMb > 10.0) {
@@ -53,6 +57,7 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
               const SnackBar(
                 content: Text('Ukuran berkas melebihi batas maksimal 10 MB!'),
                 backgroundColor: AppColors.statusRevisi,
+                behavior: SnackBarBehavior.floating,
               ),
             );
           }
@@ -62,6 +67,7 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
         setState(() {
           _selectedFilePath = file.path;
           _selectedFileName = file.name;
+          _selectedFileBytes = bytes;
           _selectedFileSizeMb = double.parse(sizeMb.toStringAsFixed(2));
         });
 
@@ -71,6 +77,7 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
               content: Text('Berkas revisi dipilih: ${file.name} ($_selectedFileSizeMb MB)'),
               backgroundColor: AppColors.statusProses,
               duration: const Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
             ),
           );
         }
@@ -80,6 +87,7 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
             const SnackBar(
               content: Text('Pemilihan berkas perbaikan dibatalkan.'),
               duration: Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
             ),
           );
         }
@@ -90,6 +98,7 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
           SnackBar(
             content: Text('Gagal memilih berkas PDF: $e'),
             backgroundColor: AppColors.statusRevisi,
+            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -102,8 +111,9 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
     if (_selectedFileName == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Silakan pilih berkas PDF perbaikan terlebih dahulu!'),
+          content: Text('Silakan pilih berkas PDF perbaikan terlebih dahulu.'),
           backgroundColor: AppColors.statusRevisi,
+          behavior: SnackBarBehavior.floating,
         ),
       );
       return;
@@ -116,6 +126,7 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
         dokumenId: widget.document.dokumenId,
         fileName: _selectedFileName!,
         filePath: _selectedFilePath,
+        fileBytes: _selectedFileBytes,
         fileSizeMb: _selectedFileSizeMb,
       );
 
@@ -126,22 +137,23 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
           context: context,
           barrierDismissible: false,
           builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Row(
               children: const [
-                Icon(Icons.check_circle, color: AppColors.statusSelesai, size: 28),
+                Icon(Icons.check_circle_rounded, color: AppColors.statusSelesai, size: 24),
                 SizedBox(width: 8),
-                Text('Revisi Berhasil Dikirim!'),
+                Text('Revisi Terkirim', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ],
             ),
             content: const Text(
-              'Dokumen Anda telah diperbarui dan dimasukkan kembali ke antrean bimbingan dosen dengan urutan FIFO terkini.',
+              'Dokumen perbaikan telah masuk kembali ke antrean pemeriksaan dosen sesuai waktu pengiriman.',
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             actions: [
               ElevatedButton(
                 onPressed: () {
-                  Navigator.pop(ctx); // close dialog
-                  Navigator.pop(context); // close unggah revisi screen
+                  Navigator.pop(ctx);
+                  Navigator.pop(context);
                 },
                 child: const Text('Selesai'),
               ),
@@ -157,131 +169,149 @@ class _UnggahRevisiScreenState extends State<UnggahRevisiScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Unggah Dokumen Perbaikan (Revisi)'),
+        title: const Text('Unggah Dokumen Revisi'),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 550),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Dokumen Info
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Dokumen Yang Direvisi:',
-                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.document.judulDokumen,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Nama file sebelumnya: ${widget.document.fileName}',
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // File Picker
-              const Text(
-                'Pilih File PDF Hasil Revisi *',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              InkWell(
-                onTap: _pickRevisedFile,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Info Dokumen Asal
+                Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _selectedFileName != null ? AppColors.primary : AppColors.border,
-                      width: _selectedFileName != null ? 1.5 : 1,
-                    ),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_isPickingFile)
-                        const Padding(
-                          padding: EdgeInsets.all(4.0),
-                          child: SizedBox(
-                            height: 30,
-                            width: 30,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
-                          ),
-                        )
-                      else
-                        Icon(
-                          _selectedFileName != null ? Icons.task_alt_rounded : Icons.cloud_upload_outlined,
-                          size: 38,
-                          color: _selectedFileName != null ? AppColors.primary : AppColors.textSecondary,
-                        ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _selectedFileName ?? 'Ketuk untuk Memilih File Perbaikan (.pdf)',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: _selectedFileName != null ? AppColors.primary : AppColors.textPrimary,
-                        ),
+                      const Text(
+                        'Dokumen yang Direvisi',
+                        style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        _selectedFileName != null
-                            ? 'Ukuran: $_selectedFileSizeMb MB'
-                            : 'Maks. 10 MB (Format PDF)',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        widget.document.judulDokumen,
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Berkas sebelumnya: ${widget.document.fileName}',
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                       ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 24),
 
-              // Catatan Perbaikan Tambahan (Optional)
-              const Text(
-                'Catatan Perubahan (Poin yang sudah diperbaiki)',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _keteranganController,
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  hintText: 'Jelaskan ringkas perbaikan yang telah dilakukan pada dokumen ini...',
+                // Area Pemilihan File PDF
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Pilih Berkas PDF Revisi',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                    ),
+                    if (_selectedFileName != null)
+                      GestureDetector(
+                        onTap: _isSubmitting ? null : _pickRevisedFile,
+                        child: const Text(
+                          'Ganti Berkas',
+                          style: TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 28),
+                const SizedBox(height: 8),
 
-              // Submit Button
-              CustomButton(
-                text: 'Kirimkan Dokumen Revisi (Masuk Antrean FIFO)',
-                icon: Icons.send_rounded,
-                isLoading: _isSubmitting,
-                onPressed: _submitRevision,
-              ),
-            ],
+                InkWell(
+                  onTap: _isSubmitting ? null : _pickRevisedFile,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                    decoration: BoxDecoration(
+                      color: _selectedFileName != null ? const Color(0xFFF8FAFC) : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _selectedFileName != null ? AppColors.primary : AppColors.border,
+                        width: _selectedFileName != null ? 1.4 : 1.0,
+                      ),
+                    ),
+                    child: _isPickingFile
+                        ? Column(
+                            children: const [
+                              SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+                              SizedBox(height: 10),
+                              Text('Membuka direktori...', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                            ],
+                          )
+                        : Column(
+                            children: [
+                              Icon(
+                                _selectedFileName != null ? Icons.picture_as_pdf_rounded : Icons.upload_file_rounded,
+                                size: 34,
+                                color: _selectedFileName != null ? const Color(0xFFDC2626) : AppColors.primary,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _selectedFileName ?? 'Ketuk untuk Memilih Berkas Perbaikan (.pdf)',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: _selectedFileName != null ? AppColors.textPrimary : AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _selectedFileName != null
+                                    ? 'Ukuran: $_selectedFileSizeMb MB • Siap dikirim'
+                                    : 'Format PDF (Maksimum 10 MB)',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: _selectedFileName != null ? AppColors.statusSelesai : AppColors.textSecondary,
+                                  fontWeight: _selectedFileName != null ? FontWeight.w500 : FontWeight.normal,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Catatan Perubahan
+                const Text(
+                  'Catatan Perbaikan (Opsional)',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _keteranganController,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    hintText: 'Jelaskan ringkas poin-poin yang telah diperbaiki sesuai catatan dosen...',
+                  ),
+                ),
+                const SizedBox(height: 32),
+
+                // Tombol Kirim
+                CustomButton(
+                  text: 'Kirimkan Dokumen Perbaikan',
+                  icon: Icons.send_rounded,
+                  isLoading: _isSubmitting,
+                  onPressed: _selectedFileName != null ? _submitRevision : null,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
-

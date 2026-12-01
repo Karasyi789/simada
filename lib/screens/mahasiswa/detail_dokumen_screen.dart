@@ -43,8 +43,10 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
 
     if (doc == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Dokumen Tidak Ditemukan')),
-        body: const Center(child: Text('Data dokumen tidak ditemukan.')),
+        appBar: AppBar(title: const Text('Dokumen')),
+        body: const Center(
+          child: Text('Data dokumen tidak ditemukan.', style: TextStyle(color: AppColors.textSecondary)),
+        ),
       );
     }
 
@@ -53,24 +55,20 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text('Detail Dokumen #${doc.dokumenId}')),
+      appBar: AppBar(
+        title: Text('Dokumen #${doc.dokumenId}'),
+      ),
       bottomNavigationBar: doc.status == AppConstants.statusRevisi
           ? Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 10,
-                    offset: Offset(0, -2),
-                  ),
-                ],
+                border: Border(top: BorderSide(color: AppColors.border)),
               ),
               child: CustomButton(
-                text: 'Unggah Dokumen Revisi / Perbaikan',
+                text: 'Unggah Berkas Perbaikan (Revisi)',
                 icon: Icons.upload_file_rounded,
-                type: ButtonType.danger,
+                type: ButtonType.primary,
                 onPressed: () {
                   Navigator.push(
                     context,
@@ -83,17 +81,27 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
             )
           : null,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header Info Card
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+            // Kartu Ringkasan Dokumen
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.02),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,20 +110,17 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppColors.background,
+                          color: const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Text(
                           doc.kategori,
                           style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -128,31 +133,24 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
                     doc.judulDokumen,
                     style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
-                      height: 1.3,
+                      height: 1.35,
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  const Divider(height: 1),
                   const SizedBox(height: 12),
-                  const Divider(),
-                  const SizedBox(height: 8),
 
-                  // Dosen & Timestamp
+                  // Data Pembimbing & Waktu
                   Row(
                     children: [
-                      const Icon(
-                        Icons.school_outlined,
-                        size: 16,
-                        color: AppColors.textSecondary,
-                      ),
+                      const Icon(Icons.school_outlined, size: 15, color: AppColors.textSecondary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Dosen: ${dosen?.namaLengkap ?? "-"}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textPrimary,
-                          ),
+                          'Pemeriksa: ${dosen?.namaLengkap ?? "-"}',
+                          style: const TextStyle(fontSize: 13, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
                         ),
                       ),
                     ],
@@ -160,18 +158,11 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.access_time_rounded,
-                        size: 16,
-                        color: AppColors.textSecondary,
-                      ),
+                      const Icon(Icons.schedule_rounded, size: 15, color: AppColors.textSecondary),
                       const SizedBox(width: 8),
                       Text(
                         'Diajukan: ${DateFormatter.formatFull(doc.createdAt)}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                       ),
                     ],
                   ),
@@ -179,19 +170,11 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(
-                          Icons.history_edu,
-                          size: 16,
-                          color: Colors.amber,
-                        ),
+                        const Icon(Icons.edit_note_rounded, size: 15, color: AppColors.statusMenunggu),
                         const SizedBox(width: 8),
                         Text(
-                          'Iterasi Revisi ke: ${doc.revisionCount}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          'Iterasi Perbaikan ke-${doc.revisionCount}',
+                          style: const TextStyle(fontSize: 12, color: AppColors.textPrimary, fontWeight: FontWeight.w500),
                         ),
                       ],
                     ),
@@ -201,40 +184,39 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
             ),
             const SizedBox(height: 20),
 
-            // Revision Alert Banner if in 'Revisi'
+            // Banner Permintaan Revisi
             if (doc.status == AppConstants.statusRevisi) ...[
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFF87171)),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFECACA)),
                 ),
-                child: Column(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: const [
-                        Icon(
-                          Icons.warning_amber_rounded,
-                          color: Colors.red,
-                          size: 22,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Dosen Meminta Revisi',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF991B1B),
+                  children: const [
+                    Icon(Icons.info_outline_rounded, color: AppColors.statusRevisi, size: 18),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Perlu Perbaikan Dokumen',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF991B1B),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Silakan periksa catatan koreksi di bawah ini, perbaiki dokumen Anda, lalu unggah file perbaikan.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF7F1D1D)),
+                          SizedBox(height: 2),
+                          Text(
+                            'Dosen pembimbing telah memberikan catatan koreksi. Silakan periksa catatan dan unggah berkas PDF perbaikan.',
+                            style: TextStyle(fontSize: 12, color: Color(0xFF7F1D1D), height: 1.3),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -242,29 +224,29 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
               const SizedBox(height: 20),
             ],
 
-            // Revision Notes List Section
+            // Daftar Catatan Koreksi
             if (revisions.isNotEmpty) ...[
               const Text(
                 'Catatan Koreksi dari Dosen',
                 style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: revisions.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final rev = revisions[index];
                   return Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Column(
@@ -275,10 +257,7 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
                           children: [
                             if (rev.halamanRevisi != null)
                               Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
                                   color: AppColors.statusRevisiBg,
                                   borderRadius: BorderRadius.circular(4),
@@ -286,9 +265,9 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
                                 child: Text(
                                   'Halaman ${rev.halamanRevisi}',
                                   style: const TextStyle(
-                                    color: Colors.red,
+                                    color: AppColors.statusRevisiText,
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               )
@@ -296,8 +275,8 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
                               const Text(
                                 'Catatan Umum',
                                 style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
@@ -305,7 +284,7 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
                               DateFormatter.formatShortDate(rev.createdAt),
                               style: const TextStyle(
                                 fontSize: 11,
-                                color: AppColors.textSecondary,
+                                color: AppColors.textTertiary,
                               ),
                             ),
                           ],
@@ -327,24 +306,28 @@ class _DetailDokumenScreenState extends State<DetailDokumenScreen> {
               const SizedBox(height: 24),
             ],
 
-            // Built-in PDF Viewer
+            // Pratinjau Dokumen PDF
             const Text(
-              'Preview Dokumen PDF',
+              'Pratinjau Berkas PDF',
               style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             PdfDocumentViewer(
               title: doc.judulDokumen,
               fileName: doc.fileName,
+              filePath: doc.filePath,
+              fileBytes: doc.fileBytes,
               revisions: revisions,
               isDosen: false,
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 32),
           ],
+        ),
+          ),
         ),
       ),
     );

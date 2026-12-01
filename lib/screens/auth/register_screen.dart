@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/custom_button.dart';
@@ -44,7 +45,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
 
-    Future.delayed(const Duration(milliseconds: 300), () {
+    Future.delayed(const Duration(milliseconds: 350), () {
       final user = _authService.registerMahasiswa(
         nim: _nimController.text,
         namaLengkap: _namaController.text,
@@ -57,8 +58,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Selamat datang, ${user.namaLengkap}! Akun berhasil dibuat.'),
+            content: Text(
+              'Selamat datang, ${user.namaLengkap}! Akun berhasil dibuat.',
+            ),
             backgroundColor: AppColors.statusSelesai,
+            behavior: SnackBarBehavior.floating,
           ),
         );
         Navigator.pushAndRemoveUntil(
@@ -74,26 +78,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Registrasi Akun Mahasiswa'),
-      ),
+      appBar: AppBar(title: const Text('Registrasi Mahasiswa')),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Container(
-                padding: const EdgeInsets.all(22),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 24,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.border),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.03),
+                      color: Colors.black.withValues(alpha: 0.03),
                       blurRadius: 10,
-                      offset: const Offset(0, 4),
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
@@ -103,31 +108,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Pendaftaran Akun Baru',
+                        'Pendaftaran Akun Mahasiswa',
                         style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Gunakan NIM aktif yang terdaftar di pangkalan data akademik.',
+                        'Lengkapi data berikut untuk mengakses layanan antrean dokumen.',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 12.5,
                           color: AppColors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 20),
 
                       // NIM
                       TextFormField(
                         controller: _nimController,
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
-                          labelText: 'Nomor Induk Mahasiswa (NIM)',
-                          hintText: 'Contoh: 2021005',
-                          prefixIcon: Icon(Icons.pin_outlined),
+                          labelText: 'NIM Mahasiswa',
+                          hintText: 'Contoh: 20210801001',
+                          prefixIcon: Icon(
+                            Icons.badge_outlined,
+                            size: 20,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
@@ -142,9 +151,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       TextFormField(
                         controller: _namaController,
                         decoration: const InputDecoration(
-                          labelText: 'Nama Lengkap Mahasiswa',
-                          hintText: 'Masukkan nama sesuai KTM',
-                          prefixIcon: Icon(Icons.person_outline),
+                          labelText: 'Nama Lengkap',
+                          hintText: 'Masukkan nama sesuai kartu mahasiswa',
+                          prefixIcon: Icon(
+                            Icons.person_outline_rounded,
+                            size: 20,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
@@ -155,17 +168,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Program Studi Dropdown
+                      // Program Studi
                       DropdownButtonFormField<String>(
-                        value: _selectedProdi,
+                        initialValue: _selectedProdi,
                         decoration: const InputDecoration(
                           labelText: 'Program Studi',
-                          prefixIcon: Icon(Icons.school_outlined),
+                          prefixIcon: Icon(
+                            Icons.school_outlined,
+                            size: 20,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         items: _prodiList.map((prodi) {
                           return DropdownMenuItem(
                             value: prodi,
-                            child: Text(prodi),
+                            child: Text(
+                              prodi,
+                              style: const TextStyle(fontSize: 13.5),
+                            ),
                           );
                         }).toList(),
                         onChanged: (val) {
@@ -179,9 +199,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         decoration: const InputDecoration(
-                          labelText: 'Email Kampus / Pribadi',
-                          hintText: 'mahasiswa@student.univ.ac.id',
-                          prefixIcon: Icon(Icons.email_outlined),
+                          labelText: 'Email Akademik / Pribadi',
+                          hintText: 'nama@student.univ.ac.id',
+                          prefixIcon: Icon(
+                            Icons.mail_outline_rounded,
+                            size: 20,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         validator: (val) {
                           if (val == null || !val.contains('@')) {
@@ -197,22 +221,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         controller: _passwordController,
                         obscureText: true,
                         decoration: const InputDecoration(
-                          labelText: 'Password Akun',
-                          prefixIcon: Icon(Icons.lock_outline),
+                          labelText: 'Kata Sandi',
+                          hintText: 'Minimal 6 karakter',
+                          prefixIcon: Icon(
+                            Icons.lock_outline_rounded,
+                            size: 20,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         validator: (val) {
                           if (val == null || val.length < 6) {
-                            return 'Password minimal 6 karakter';
+                            return 'Kata sandi minimal 6 karakter';
                           }
                           return null;
                         },
                       ),
                       const SizedBox(height: 24),
 
-                      // Register Button
+                      // Tombol Daftar
                       CustomButton(
-                        text: 'Daftar & Masuk',
-                        icon: Icons.check_circle_outline,
+                        text: 'Daftar dan Masuk',
+                        icon: Icons.check_circle_outline_rounded,
                         isLoading: _isLoading,
                         onPressed: _register,
                       ),
@@ -227,4 +256,3 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 }
-

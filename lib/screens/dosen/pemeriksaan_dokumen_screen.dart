@@ -21,6 +21,7 @@ class PemeriksaanDokumenScreen extends StatefulWidget {
 
 class _PemeriksaanDokumenScreenState extends State<PemeriksaanDokumenScreen> {
   final SimadaRepository _repo = SimadaRepository();
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -38,16 +39,21 @@ class _PemeriksaanDokumenScreenState extends State<PemeriksaanDokumenScreen> {
     if (mounted) setState(() {});
   }
 
+  void _showFifoLockedMessage() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Dokumen terkunci. Selesaikan dokumen urutan sebelumnya terlebih dahulu.',
+        ),
+        backgroundColor: AppColors.statusMenunggu,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   void _addAnnotationFromViewer(int pageNumber, String note) {
     if (!_repo.canValidateDocument(widget.dokumenId)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Dokumen terkunci! Selesaikan dokumen urutan sebelumnya terlebih dahulu.',
-          ),
-          backgroundColor: AppColors.statusMenunggu,
-        ),
-      );
+      _showFifoLockedMessage();
       return;
     }
 
@@ -59,16 +65,166 @@ class _PemeriksaanDokumenScreenState extends State<PemeriksaanDokumenScreen> {
     );
   }
 
-  void _showChangeStatusDialog(DocumentModel doc) {
+  void _approveDocument(DocumentModel doc) {
+    if (_isSubmitting) return;
     if (!_repo.canValidateDocument(doc.dokumenId)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Antrean Terkunci (FIFO): Dokumen ini belum dapat divalidasi karena dokumen urutan sebelumnya belum selesai disetujui atau direvisi.',
-          ),
-          backgroundColor: AppColors.statusMenunggu,
+      _showFifoLockedMessage();
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    _repo.updateDocumentStatus(
+      dokumenId: doc.dokumenId,
+      newStatus: AppConstants.statusSelesai,
+    );
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Dokumen #${doc.dokumenId} berhasil disetujui.'),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    Navigator.of(context).pop(true);
+  }
+
+  Future<void> _showRequestRevisionDialog(DocumentModel doc) async {
+    if (_isSubmitting) return;
+    if (!_repo.canValidateDocument(doc.dokumenId)) {
+      _showFifoLockedMessage();
+      return;
+    }
+
+    final noteController = TextEditingController();
+    final pageController = TextEditingController();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: AppColors.statusMenungguBg,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.edit_note_rounded,
+                color: AppColors.statusMenungguText,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Minta Revisi Dokumen',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ],
         ),
-      );
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Tambahkan catatan perbaikan untuk mahasiswa sebelum status dokumen diubah menjadi Revisi.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: pageController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Halaman (opsional)',
+                  hintText: 'Contoh: 2',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteController,
+                maxLines: 3,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Catatan Koreksi',
+                  hintText: 'Tuliskan poin bagian yang perlu diperbaiki...',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.statusMenunggu,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Kirim Revisi'),
+          ),
+        ],
+      ),
+    );
+
+    final noteText = noteController.text.trim();
+    final pageNum = int.tryParse(pageController.text.trim());
+    noteController.dispose();
+    pageController.dispose();
+
+    if (confirmed != true || !mounted || _isSubmitting) return;
+
+    setState(() => _isSubmitting = true);
+
+    _repo.updateDocumentStatus(
+      dokumenId: doc.dokumenId,
+      newStatus: AppConstants.statusRevisi,
+      revisionNotes: noteText.isNotEmpty
+          ? noteText
+          : 'Perlu perbaikan sesuai catatan pemeriksaan dosen.',
+      revisionPage: pageNum,
+    );
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Dokumen #${doc.dokumenId} ditandai perlu revisi.'),
+        backgroundColor: AppColors.statusMenunggu,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    Navigator.of(context).pop(true);
+  }
+
+  Future<void> _showChangeStatusDialog(DocumentModel doc) async {
+    if (_isSubmitting) return;
+    if (!_repo.canValidateDocument(doc.dokumenId)) {
+      _showFifoLockedMessage();
       return;
     }
 
@@ -76,9 +232,10 @@ class _PemeriksaanDokumenScreenState extends State<PemeriksaanDokumenScreen> {
     final noteController = TextEditingController();
     final pageController = TextEditingController();
 
-    showModalBottomSheet(
+    final savedStatus = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -99,16 +256,20 @@ class _PemeriksaanDokumenScreenState extends State<PemeriksaanDokumenScreen> {
                 children: [
                   const Text(
                     'Ubah Status Dokumen',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(modalContext),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    onPressed: () => Navigator.of(modalContext).pop(),
                   ),
                 ],
               ),
-              const Divider(),
-              const SizedBox(height: 8),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
 
               // Status Selector Options
               ...[
@@ -117,30 +278,55 @@ class _PemeriksaanDokumenScreenState extends State<PemeriksaanDokumenScreen> {
                 AppConstants.statusSelesai,
                 AppConstants.statusMenunggu,
               ].map((statusOption) {
-                return RadioListTile<String>(
-                  title: Row(children: [StatusBadge(status: statusOption)]),
-                  value: statusOption,
-                  groupValue: selectedStatus,
-                  onChanged: (val) {
-                    if (val != null) {
-                      setModalState(() => selectedStatus = val);
-                    }
+                final isSelected = selectedStatus == statusOption;
+                return InkWell(
+                  onTap: () {
+                    setModalState(() => selectedStatus = statusOption);
                   },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.primarySoftBg
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isSelected
+                              ? Icons.radio_button_checked_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.textTertiary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        StatusBadge(status: statusOption),
+                      ],
+                    ),
+                  ),
                 );
               }),
 
-              // If status is Revisi, show annotation/notes inputs
+              // Catatan koreksi jika Revisi dipilih
               if (selectedStatus == AppConstants.statusRevisi) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 const Text(
-                  'Catatan Koreksi & Nomor Halaman:',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  'Catatan Perbaikan & Halaman',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                      width: 120,
+                      width: 90,
                       child: TextField(
                         controller: pageController,
                         keyboardType: TextInputType.number,
@@ -150,13 +336,14 @@ class _PemeriksaanDokumenScreenState extends State<PemeriksaanDokumenScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
                         controller: noteController,
+                        maxLines: 2,
                         decoration: const InputDecoration(
-                          labelText: 'Catatan Revisi',
-                          hintText: 'Apa yang perlu diperbaiki...',
+                          labelText: 'Catatan Koreksi',
+                          hintText: 'Poin yang perlu direvisi...',
                         ),
                       ),
                     ),
@@ -165,39 +352,59 @@ class _PemeriksaanDokumenScreenState extends State<PemeriksaanDokumenScreen> {
               ],
               const SizedBox(height: 20),
 
-              // Confirm button
+              // Tombol Konfirmasi
               CustomButton(
-                text: 'Simpan Perubahan Status',
-                icon: Icons.check,
-                onPressed: () {
-                  final pageNum = int.tryParse(pageController.text.trim());
-                  _repo.updateDocumentStatus(
-                    dokumenId: doc.dokumenId,
-                    newStatus: selectedStatus,
-                    revisionNotes: noteController.text.trim().isNotEmpty
-                        ? noteController.text.trim()
-                        : (selectedStatus == AppConstants.statusRevisi
-                              ? 'Harap lengkapi dan revisi bagian dokumen ini.'
-                              : null),
-                    revisionPage: pageNum,
-                  );
-
-                  Navigator.pop(modalContext);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Status dokumen berhasil diubah ke: $selectedStatus',
-                      ),
-                      backgroundColor: AppColors.statusSelesai,
-                    ),
-                  );
-                },
+                text: 'Simpan Perubahan',
+                icon: Icons.check_rounded,
+                onPressed: () =>
+                    Navigator.of(modalContext).pop(selectedStatus),
               ),
             ],
           ),
         ),
       ),
     );
+
+    final noteText = noteController.text.trim();
+    final pageNum = int.tryParse(pageController.text.trim());
+    noteController.dispose();
+    pageController.dispose();
+
+    if (savedStatus == null || !mounted || _isSubmitting) return;
+
+    final shouldAutoClose =
+        savedStatus == AppConstants.statusSelesai ||
+        savedStatus == AppConstants.statusRevisi;
+
+    if (shouldAutoClose) {
+      setState(() => _isSubmitting = true);
+    }
+
+    _repo.updateDocumentStatus(
+      dokumenId: doc.dokumenId,
+      newStatus: savedStatus,
+      revisionNotes: noteText.isNotEmpty
+          ? noteText
+          : (savedStatus == AppConstants.statusRevisi
+                ? 'Harap lengkapi dan perbaiki bagian dokumen ini sesuai petunjuk dosen.'
+                : null),
+      revisionPage: pageNum,
+    );
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Status dokumen berhasil diubah menjadi: $savedStatus'),
+        backgroundColor: savedStatus == AppConstants.statusRevisi
+            ? AppColors.statusMenunggu
+            : AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+
+    if (shouldAutoClose) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   @override
@@ -206,372 +413,423 @@ class _PemeriksaanDokumenScreenState extends State<PemeriksaanDokumenScreen> {
 
     if (doc == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Dokumen Tidak Ditemukan')),
+        backgroundColor: AppColors.background,
+        appBar: AppBar(title: const Text('Pemeriksaan Dokumen')),
         body: const Center(child: Text('Data dokumen tidak ditemukan.')),
       );
     }
 
     final student = _repo.getUserById(doc.mahasiswaId);
     final revisions = _repo.getRevisionsForDocument(doc.dokumenId);
-    // Aturan FIFO: Cek apakah dokumen ini berhak divalidasi (indeks 0 / urutan teratas)
     final bool canValidate = _repo.canValidateDocument(doc.dokumenId);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('Pemeriksaan Berkas #${doc.dokumenId}'),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        title: Text('Pemeriksaan Dokumen #${doc.dokumenId}'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: AppColors.border),
+        ),
         actions: [
           if (canValidate)
             IconButton(
-              icon: const Icon(Icons.edit_note_rounded),
+              icon: const Icon(
+                Icons.tune_rounded,
+                size: 21,
+                color: AppColors.primaryText,
+              ),
               tooltip: 'Ubah Status',
-              onPressed: () => _showChangeStatusDialog(doc),
+              onPressed: _isSubmitting
+                  ? null
+                  : () => _showChangeStatusDialog(doc),
             ),
         ],
       ),
       bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: const BoxDecoration(
           color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 8,
-              offset: Offset(0, -2),
-            ),
-          ],
+          border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        child: canValidate
-            ? Row(
-                children: [
-                  Expanded(
-                    child: CustomButton(
-                      text: 'Minta Revisi',
-                      icon: Icons.edit_note,
-                      type: ButtonType.danger,
-                      onPressed: () {
-                        _repo.updateDocumentStatus(
-                          dokumenId: doc.dokumenId,
-                          newStatus: AppConstants.statusRevisi,
-                          revisionNotes:
-                              'Perlu perbaikan sesuai catatan yang diberikan.',
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Dokumen ditandai: Minta Revisi ke Mahasiswa',
-                            ),
-                            backgroundColor: AppColors.statusRevisi,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: CustomButton(
-                      text: 'Setujui / Selesai',
-                      icon: Icons.check_circle_outline,
-                      type: ButtonType.success,
-                      onPressed: () {
-                        _repo.updateDocumentStatus(
-                          dokumenId: doc.dokumenId,
-                          newStatus: AppConstants.statusSelesai,
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Dokumen berhasil Disetujui & Selesai!'),
-                            backgroundColor: AppColors.statusSelesai,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              )
-            : Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+        child: SafeArea(
+          top: false,
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 920),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
                 ),
-                child: Row(
-                  children: const [
-                    Icon(Icons.lock_rounded, color: Color(0xFF64748B), size: 20),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Tombol validasi dikunci. Dokumen antrean teratas wajib disetujui atau direvisi terlebih dahulu sesuai prinsip FIFO.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF475569),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Peringatan jika Antrean Terkunci
-            if (!canValidate) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFCA5A5)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Icon(Icons.lock_rounded, color: Colors.red, size: 22),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                child: canValidate
+                    ? Row(
                         children: [
-                          Text(
-                            'ANTREAN TERKUNCI (FIFO)',
-                            style: TextStyle(
-                              color: Color(0xFF991B1B),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                          Expanded(
+                            child: CustomButton(
+                              text: 'Minta Revisi',
+                              icon: Icons.edit_note_rounded,
+                              type: ButtonType.warning,
+                              isLoading: _isSubmitting,
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => _showRequestRevisionDialog(doc),
                             ),
                           ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Dokumen ini berada pada antrean berikutnya. Sesuai aturan FIFO, dokumen urutan sebelumnya harus disetujui (approved) atau direvisi terlebih dahulu sebelum dokumen ini dapat divalidasi.',
-                            style: TextStyle(
-                              color: Color(0xFF7F1D1D),
-                              fontSize: 12,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: CustomButton(
+                              text: 'Setujui Dokumen',
+                              icon: Icons.check_circle_outline_rounded,
+                              type: ButtonType.primary,
+                              isLoading: _isSubmitting,
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => _approveDocument(doc),
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-
-            // Student & Document Overview
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      StatusBadge(status: doc.status, isLarge: true),
-                      if (canValidate)
-                        InkWell(
-                          onTap: () => _showChangeStatusDialog(doc),
-                          child: Row(
-                            children: const [
-                              Icon(
-                                Icons.edit,
-                                size: 14,
-                                color: AppColors.primary,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                'Ubah Status',
+                      )
+                    : Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: const [
+                            Icon(
+                              Icons.lock_outline_rounded,
+                              color: AppColors.textSecondary,
+                              size: 16,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Aksi validasi terkunci. Dokumen pada antrean teratas wajib disetujui atau direvisi terlebih dahulu sesuai prinsip FIFO.',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 920),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Peringatan jika Antrean Terkunci
+                if (!canValidate) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.statusMenungguBg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.statusMenungguBorder),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          color: AppColors.statusMenungguText,
+                          size: 18,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Antrean Terkunci (Aturan FIFO)',
+                                style: TextStyle(
+                                  color: AppColors.statusMenungguText,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Dokumen ini berada pada antrean berikutnya. Sesuai prinsip FIFO, dokumen urutan pertama harus disetujui atau diberi catatan revisi terlebih dahulu.',
+                                style: TextStyle(
+                                  color: AppColors.statusMenungguText,
+                                  fontSize: 12,
+                                  height: 1.35,
                                 ),
                               ),
                             ],
                           ),
-                        )
-                      else
-                        Row(
-                          children: const [
-                            Icon(Icons.lock_outline, size: 14, color: Color(0xFF64748B)),
-                            SizedBox(width: 4),
-                            Text(
-                              'Status Terkunci',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    doc.judulDokumen,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Divider(),
-                  const SizedBox(height: 6),
-
-                  // Student Details
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.person,
-                        size: 16,
-                        color: AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Mahasiswa: ${student?.namaLengkap ?? "-"} (${student?.username ?? "-"})',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.school,
-                        size: 16,
-                        color: AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Program Studi: ${student?.prodi ?? "Teknik Informatika"}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.schedule,
-                        size: 16,
-                        color: AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Waktu Masuk FIFO: ${DateFormatter.formatFull(doc.createdAt)}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Revision History if exists
-            if (revisions.isNotEmpty) ...[
-              const Text(
-                'Catatan Koreksi Tersimpan',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: revisions.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 6),
-                itemBuilder: (context, index) {
-                  final r = revisions[index];
-                  return Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFECACA)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              r.halamanRevisi != null
-                                  ? 'Koreksi Halaman ${r.halamanRevisi}'
-                                  : 'Koreksi Umum',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.red,
-                              ),
-                            ),
-                            Text(
-                              DateFormatter.formatShortDate(r.createdAt),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          r.catatan,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF7F1D1D),
-                          ),
                         ),
                       ],
                     ),
-                  );
-                },
-              ),
-              const SizedBox(height: 18),
-            ],
+                  ),
+                ],
 
-            // Built-in PDF Viewer with interactive annotation
-            const Text(
-              'Built-in PDF Viewer & Anotasi Halaman',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                // Ringkasan Dokumen & Mahasiswa (Kartu Putih Bersih + Aksen Hijau Lembut)
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.02),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoftBg,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: AppColors.primarySoftBorder,
+                              ),
+                            ),
+                            child: Text(
+                              doc.kategori,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryText,
+                              ),
+                            ),
+                          ),
+                          StatusBadge(status: doc.status, isLarge: true),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        doc.judulDokumen,
+                        style: const TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Divider(height: 1),
+                      const SizedBox(height: 12),
+
+                      // Detail Mahasiswa & Pengajuan
+                      Wrap(
+                        spacing: 18,
+                        runSpacing: 8,
+                        children: [
+                          _MetadataItem(
+                            icon: Icons.person_outline_rounded,
+                            iconColor: AppColors.primaryText,
+                            label:
+                                '${student?.namaLengkap ?? "-"} (${student?.username ?? "-"})',
+                            isBold: true,
+                          ),
+                          _MetadataItem(
+                            icon: Icons.school_outlined,
+                            iconColor: AppColors.primaryText,
+                            label: student?.prodi ?? 'Teknik Informatika',
+                          ),
+                          _MetadataItem(
+                            icon: Icons.schedule_rounded,
+                            iconColor: AppColors.textSecondary,
+                            label:
+                                'Masuk ${DateFormatter.formatFull(doc.createdAt)}',
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+
+                // Catatan Revisi Tersimpan
+                if (revisions.isNotEmpty) ...[
+                  const Text(
+                    'Riwayat Catatan Koreksi',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: revisions.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final r = revisions[index];
+                      return Container(
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.statusMenungguBg,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    r.halamanRevisi != null
+                                        ? 'Halaman ${r.halamanRevisi}'
+                                        : 'Catatan Umum',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.statusMenungguText,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  DateFormatter.formatShortDate(r.createdAt),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textTertiary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              r.catatan,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.textPrimary,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 22),
+                ],
+
+                // Area Baca PDF
+                Row(
+                  children: const [
+                    Icon(
+                      Icons.article_outlined,
+                      size: 18,
+                      color: AppColors.primaryText,
+                    ),
+                    SizedBox(width: 7),
+                    Text(
+                      'Pratinjau Dokumen PDF',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Gunakan Layar Penuh untuk membaca lebih leluasa atau Beri Catatan per halaman.',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 10),
+                PdfDocumentViewer(
+                  title: doc.judulDokumen,
+                  fileName: doc.fileName,
+                  filePath: doc.filePath,
+                  fileBytes: doc.fileBytes,
+                  revisions: revisions,
+                  isDosen: canValidate,
+                  onAddAnnotation: canValidate ? _addAnnotationFromViewer : null,
+                ),
+                const SizedBox(height: 28),
+              ],
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'Gunakan tombol "Beri Catatan" untuk menyematkan anotasi koreksi langsung di halaman yang sedang dibaca.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 10),
-            PdfDocumentViewer(
-              title: doc.judulDokumen,
-              fileName: doc.fileName,
-              revisions: revisions,
-              isDosen: canValidate,
-              onAddAnnotation: canValidate ? _addAnnotationFromViewer : null,
-            ),
-            const SizedBox(height: 40),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _MetadataItem extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final bool isBold;
+
+  const _MetadataItem({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    this.isBold = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: iconColor),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: isBold ? FontWeight.w600 : FontWeight.w400,
+              color: isBold ? AppColors.textPrimary : AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

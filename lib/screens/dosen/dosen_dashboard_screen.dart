@@ -41,16 +41,27 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
     );
   }
 
+  Future<void> _openDocumentReview(int dokumenId) async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PemeriksaanDokumenScreen(dokumenId: dokumenId),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   void _triggerNextQueue(String dosenId) {
     final currentlyExamining = _repo.getCurrentlyExaminingDoc(dosenId);
     if (currentlyExamining != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'FIFO Terkunci: Harap selesaikan (setujui atau revisi) Dokumen #${currentlyExamining.dokumenId} terlebih dahulu sebelum memanggil antrean berikutnya!',
+            'Harap selesaikan Dokumen #${currentlyExamining.dokumenId} terlebih dahulu sebelum memanggil antrean berikutnya.',
           ),
           backgroundColor: AppColors.statusMenunggu,
           duration: const Duration(seconds: 3),
+          behavior: SnackBarBehavior.floating,
         ),
       );
       return;
@@ -62,16 +73,18 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Antrean FIFO berikutnya berhasil ditarik: ${currentDoc?.judulDokumen ?? "Dokumen"}',
+            'Antrean berhasil dipanggil: ${currentDoc?.judulDokumen ?? "Dokumen"}',
           ),
           backgroundColor: AppColors.statusProses,
+          behavior: SnackBarBehavior.floating,
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Tidak ada mahasiswa dalam antrean "Menunggu"!'),
+          content: Text('Tidak ada mahasiswa dalam antrean menunggu.'),
           backgroundColor: AppColors.statusMenunggu,
+          behavior: SnackBarBehavior.floating,
         ),
       );
     }
@@ -92,21 +105,26 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Dashboard Bimbingan Dosen',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              'Dashboard Dosen',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
             Text(
-              '${user.namaLengkap} (${user.username})',
+              '${user.namaLengkap} • ${user.username}',
               style: const TextStyle(
                 fontSize: 12,
                 color: AppColors.textSecondary,
+                fontWeight: FontWeight.w400,
               ),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.history_rounded),
+            icon: const Icon(Icons.history_rounded, size: 21),
             tooltip: 'Riwayat Validasi',
             onPressed: () {
               Navigator.push(
@@ -118,7 +136,7 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.logout_rounded),
+            icon: const Icon(Icons.logout_rounded, size: 21),
             tooltip: 'Keluar',
             onPressed: _logout,
           ),
@@ -130,38 +148,38 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ==========================================
-              // 1. STATS BANNER
+              // 1. RINGKASAN METRIK
               // ==========================================
               Row(
                 children: [
                   Expanded(
-                    child: _buildStatCard(
-                      title: 'Antrean Aktif',
+                    child: _buildMetricTile(
+                      label: 'Antrean Aktif',
                       count: activeQueue.length,
-                      icon: Icons.people_alt_outlined,
+                      icon: Icons.hourglass_top_rounded,
                       color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: _buildStatCard(
-                      title: 'Perlu Diperiksa',
+                    child: _buildMetricTile(
+                      label: 'Perlu Ditinjau',
                       count: activeQueue.where((d) => d.isMenunggu).length,
                       icon: Icons.pending_actions_rounded,
                       color: AppColors.statusMenunggu,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: _buildStatCard(
-                      title: 'Selesai Divalidasi',
+                    child: _buildMetricTile(
+                      label: 'Selesai',
                       count: validationHistory.where((d) => d.isSelesai).length,
-                      icon: Icons.verified_outlined,
+                      icon: Icons.check_circle_outline_rounded,
                       color: AppColors.statusSelesai,
                     ),
                   ),
@@ -170,22 +188,20 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
               const SizedBox(height: 20),
 
               // ==========================================
-              // 2. NEXT QUEUE ACTION BAR (FIFO DISPATCHER)
+              // 2. DISPATCHER ANTREAN FIFO
               // ==========================================
               Container(
-                padding: const EdgeInsets.all(18),
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF1E3A8A), Color(0xFF1E40AF)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(0.25),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
@@ -196,17 +212,16 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
                       children: const [
                         Icon(
                           Icons.format_list_numbered_rounded,
-                          color: Colors.white,
-                          size: 22,
+                          color: AppColors.primary,
+                          size: 18,
                         ),
                         SizedBox(width: 8),
                         Text(
-                          'PENGENDALI ANTREAN OTOMATIS (FIFO)',
+                          'Panggilan Antrean Bimbingan',
                           style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.1,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ],
@@ -214,26 +229,28 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
                     const SizedBox(height: 8),
                     Text(
                       currentlyExamining != null
-                          ? 'Dokumen #${currentlyExamining.dokumenId} (${_repo.getUserById(currentlyExamining.mahasiswaId)?.namaLengkap}) sedang diperiksa. Dokumen ini wajib disetujui atau direvisi terlebih dahulu sebelum antrean berikutnya dibuka.'
+                          ? 'Dokumen #${currentlyExamining.dokumenId} sedang Anda periksa. Selesaikan terlebih dahulu untuk memanggil antrean berikutnya.'
                           : (nextWaiting != null
-                              ? 'Antrean teratas yang siap diproses: ${_repo.getUserById(nextWaiting.mahasiswaId)?.namaLengkap} (#${nextWaiting.dokumenId})'
-                              : 'Semua antrean bimbingan telah dipanggil / tidak ada antrean menunggu.'),
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                              ? 'Antrean teratas siap dipanggil: ${_repo.getUserById(nextWaiting.mahasiswaId)?.namaLengkap} (#${nextWaiting.dokumenId})'
+                              : 'Tidak ada dokumen dalam daftar tunggu antrean.'),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                        height: 1.35,
+                      ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     CustomButton(
                       text: currentlyExamining != null
-                          ? 'Selesaikan Pemeriksaan Aktif Dahulu'
-                          : 'Panggil Antrean Berikutnya (Next Queue)',
+                          ? 'Selesaikan Pemeriksaan Aktif'
+                          : 'Panggil Antrean Berikutnya',
                       icon: currentlyExamining != null
-                          ? Icons.lock_clock_rounded
+                          ? Icons.arrow_forward_rounded
                           : Icons.skip_next_rounded,
-                      type: currentlyExamining != null
-                          ? ButtonType.outline
-                          : ButtonType.secondary,
-                      onPressed: (currentlyExamining == null && nextWaiting != null)
-                          ? () => _triggerNextQueue(user.userId)
-                          : null,
+                      type: currentlyExamining != null ? ButtonType.outline : ButtonType.primary,
+                      onPressed: currentlyExamining != null
+                          ? () => _openDocumentReview(currentlyExamining.dokumenId)
+                          : (nextWaiting != null ? () => _triggerNextQueue(user.userId) : null),
                     ),
                   ],
                 ),
@@ -241,99 +258,60 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
               const SizedBox(height: 24),
 
               // ==========================================
-              // 3. CURRENTLY BEING EXAMINED (IF ANY)
-              // ==========================================
-              if (currentlyExamining != null) ...[
-                const Text(
-                  'Sedang Dalam Pemeriksaan Anda',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                QueueCard(
-                  document: currentlyExamining,
-                  studentOrDosen: _repo.getUserById(
-                    currentlyExamining.mahasiswaId,
-                  ),
-                  trailingAction: CustomButton(
-                    text: 'Buka PDF & Beri Catatan / Ubah Status',
-                    icon: Icons.edit_document,
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => PemeriksaanDokumenScreen(
-                            dokumenId: currentlyExamining.dokumenId,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 24),
-              ],
-
-              // ==========================================
-              // 4. DAFTAR ANTREAN FIFO DOSEN
+              // 3. DAFTAR ANTREAN MAHASISWA
               // ==========================================
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'Daftar Antrean Mahasiswa (FIFO Terurut)',
+                    'Daftar Antrean Mahasiswa',
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
                   ),
                   Text(
-                    '${activeQueue.length} Berkas',
+                    '${activeQueue.length} Pengajuan',
                     style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
                       color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Urutan ditentukan otomatis berdasarkan created_at timestamp mahasiswa.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
               if (activeQueue.isEmpty)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(32),
+                  padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Column(
-                    children: const [
+                    children: [
                       Icon(
-                        Icons.check_circle_outline,
-                        size: 48,
+                        Icons.done_all_rounded,
+                        size: 38,
                         color: AppColors.statusSelesai,
                       ),
-                      SizedBox(height: 12),
-                      Text(
-                        'Antrean Kosong',
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Semua Antrean Telah Selesai',
                         style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
                         ),
                       ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Belum ada mahasiswa baru yang mengajukan berkas ke Anda.',
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Tidak ada dokumen mahasiswa yang menunggu pemeriksaan saat ini.',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
@@ -347,43 +325,64 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: activeQueue.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final doc = activeQueue[index];
                     final student = _repo.getUserById(doc.mahasiswaId);
-                    // Pengecekan FIFO: Cek apakah dokumen ini terkunci berdasarkan status indeks sebelumnya
                     final isLocked = _repo.isQueueItemLocked(activeQueue, index);
 
                     return QueueCard(
                       document: doc,
                       studentOrDosen: student,
                       queuePosition: index + 1,
+                      showStudentInfo: true,
                       isLocked: isLocked,
+                      trailingAction: SizedBox(
+                        width: double.infinity,
+                        child: CustomButton(
+                          text: doc.isSedangDiperiksa
+                              ? 'Lanjutkan Pemeriksaan'
+                              : (isLocked ? 'Terkunci (Urutan FIFO)' : 'Buka Dokumen'),
+                          icon: doc.isSedangDiperiksa
+                              ? Icons.visibility_outlined
+                              : (isLocked ? Icons.lock_outline : Icons.file_open_outlined),
+                          type: doc.isSedangDiperiksa
+                              ? ButtonType.primary
+                              : (isLocked ? ButtonType.secondary : ButtonType.outline),
+                          onPressed: isLocked
+                              ? () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Dokumen terkunci. Mohon selesaikan dokumen urutan pertama terlebih dahulu.',
+                                      ),
+                                      backgroundColor: AppColors.statusMenunggu,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              : () => _openDocumentReview(doc.dokumenId),
+                        ),
+                      ),
                       onTap: () {
                         if (isLocked) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
+                            const SnackBar(
                               content: Text(
-                                'Antrean Terkunci (FIFO): Dokumen #${doc.dokumenId} (urutan ke-${index + 1}) belum bisa divalidasi. Selesaikan (setujui atau revisi) dokumen urutan sebelumnya (${activeQueue[index - 1].judulDokumen}) terlebih dahulu.',
+                                'Dokumen terkunci. Mohon selesaikan dokumen urutan pertama terlebih dahulu.',
                               ),
-                              backgroundColor: const Color(0xFF334155),
-                              duration: const Duration(seconds: 3),
+                              backgroundColor: AppColors.statusMenunggu,
+                              behavior: SnackBarBehavior.floating,
                             ),
                           );
                         } else {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => PemeriksaanDokumenScreen(
-                                dokumenId: doc.dokumenId,
-                              ),
-                            ),
-                          );
+                          _openDocumentReview(doc.dokumenId);
                         }
                       },
                     );
                   },
                 ),
+              const SizedBox(height: 40),
             ],
           ),
         ),
@@ -391,38 +390,46 @@ class _DosenDashboardScreenState extends State<DosenDashboardScreen> {
     );
   }
 
-  Widget _buildStatCard({
-    required String title,
+  Widget _buildMetricTile({
+    required String label,
     required int count,
     required IconData icon,
     required Color color,
   }) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(height: 8),
+          Icon(icon, size: 20, color: color),
+          const SizedBox(height: 10),
           Text(
-            count.toString(),
-            style: TextStyle(
-              fontSize: 22,
+            '$count',
+            style: const TextStyle(
+              fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: color,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
           Text(
-            title,
+            label,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 11.5,
               color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
