@@ -92,4 +92,44 @@ Pengujian kelompok C (`TC-12` dan `TC-13`) membuktikan bahwa perubahan status do
 
 Jika dibandingkan dengan penelitian implementasi FIFO terdahulu yang juga diuji menggunakan *Black Box Testing*, capaian kelulusan fungsi dasar dan penjadwalan FIFO pada SIMADA sejalan dengan hasil 100% lulus pada sistem inventaris berbasis web oleh Fadillah dan Sutopo (2024) serta mendukung ketertiban layanan mahasiswa sebagaimana ditekankan oleh Fauzi dan Rahmi (2021). Nilai tambah utama pada pengujian SIMADA terletak pada terverifikasinya mekanisme penguncian validasi antrean berjenjang (`Terkunci (FIFO)`), pembatasan pemanggilan ganda saat pemeriksaan berlangsung, serta pengaturan *re-entry* dokumen revisi yang adil berdasarkan stempel waktu pengiriman ulang. Meski demikian, penelitian ini memiliki beberapa keterbatasan yang perlu dicatat secara terbuka: pertama, eksekusi uji dilakukan pada implementasi purwarupa berbasis repositori memori lokal melalui peramban web sehingga belum menguji skenario konkurensi akses bersamaan (*race condition*) pada basis data relasional maupun komunikasi *real-time* lintas server seperti WebSocket (Soewito et al., 2019); kedua, evaluasi difokuskan murni pada uji fungsional *black-box* tanpa pengukuran kebergunaan kuantitatif menggunakan kuesioner *System Usability Scale* (SUS) terhadap responden dosen dan mahasiswa (Brooke, 1996; Sauro & Lewis, 2018; Tuloli et al., 2022); serta ketiga, ketiadaan status akhir `Ditolak` membatasi fleksibilitas sistem apabila program studi memerlukan mekanisme penolakan administratif secara permanen.
 
-<!-- Tahap selanjutnya: 4. Kesimpulan dan Saran, 5. Daftar Pustaka -->
+---
+
+## 4. Kesimpulan dan Saran
+
+Berdasarkan hasil pengujian *Black Box Testing* terhadap tiga belas skenario uji pada aplikasi Sistem Manajemen Dokumen dan Antrean Akademik (SIMADA), dapat disimpulkan bahwa seluruh fungsi utama aplikasi pada peran Mahasiswa, Dosen, dan Administrator telah berjalan sesuai rancangan. Fungsi autentikasi, pengikatan dosen pemeriksa, serta penyaringan format berkas khusus PDF berjalan efektif pada sisi masukan. Pada mekanisme inti penjadwalan layanan, algoritma antrean *First-In, First-Out* (FIFO) berbasis stempel waktu dan aturan penguncian berjenjang terbukti mampu menjaga ketertiban giliran dengan memblokir pemanggilan ganda maupun validasi dokumen urutan berikutnya sebelum dokumen teratas selesai diproses, serta memastikan dokumen perbaikan (*re-entry*) masuk kembali sesuai waktu pengunggahan ulang. Catatan penting dari pengujian menunjukkan bahwa keputusan akhir pemeriksaan dosen pada versi saat ini hanya mengakomodasi status disetujui (`Selesai`) dan perbaikan (`Revisi`) tanpa menyediakan status `Ditolak`, sementara sinkronisasi status dan pemantauan beban antrean pada dasbor Administrator tampil konsisten di seluruh peran.
+
+Sebagai tindak lanjut pengembangan penelitian berdasarkan keterbatasan yang ditemukan, disarankan tiga langkah utama. Pertama, mengintegrasikan aplikasi SIMADA dengan layanan *backend* dan basis data relasional yang mendukung penguncian tingkat baris (*row-level locking*) serta komunikasi *real-time* berbasis protokol WebSocket (Soewito et al., 2019) agar ketahanan antrean FIFO dapat diuji pada skenario konkurensi multipengguna secara langsung. Kedua, melaksanakan evaluasi kebergunaan dan kepuasan pengguna secara empiris menggunakan instrumen *System Usability Scale* (SUS) yang melibatkan responden mahasiswa, dosen, dan staf administrasi prodi (Brooke, 1996; Sauro & Lewis, 2018; Tuloli et al., 2022). Ketiga, menambahkan opsi status penolakan permanen (`Ditolak`) apabila aturan administrasi akademik program studi memerlukannya di samping siklus bimbingan revisi.
+
+---
+
+## 5. Daftar Pustaka
+
+Anggraeni, R. (2026). Sistem Informasi Persediaan Barang Menggunakan Metode Fifo Berbasis Web. *Jurnal Mahasiswa: Jurnal Ilmiah Penalaran dan Penelitian Mahasiswa*, *8*(1), 32–42.
+
+Brooke, J. (1996). SUS: A 'quick and dirty' usability scale. *Usability Evaluation in Industry*, *189*(194), 4–7.
+
+Fadillah, N. S., & Sutopo, J. (2024). Implementasi Metode FIFO Pada Sistem Informasi Dalam Mengelola Persediaan Barang Berbasis Web. *Jurnal Riset dan Aplikasi Mahasiswa Informatika (JRAMI)*, *5*(2), 357–366.
+
+Fauzi, M. F., & Rahmi, A. N. (2021). Penerapan Metode First In First Out (FIFO) Dalam Sistem Antrian Pelayanan Administrasi Mahasiswa. *METHOMIKA: Jurnal Manajemen Informatika dan Komputerisasi Akuntansi*, *5*(2), 183–188.
+
+Gross, D., Shortle, J. F., Thompson, J. M., & Harris, C. M. (2023). *Fundamentals of Queueing Theory* (6th ed.). Wiley.
+
+Haikal, A. A., Indra, Z., Arfansyah, A., Al Abror, A. K., & Bastio, A. (2025). Implementasi Algoritma First In First Out (FIFO) Berbasis Web untuk Perhitungan dan Simulasi Berbagai Kasus Antrean. *Jurnal Publikasi Ilmu Komputer dan Multimedia*, *5*(1), 53–61.
+
+Kakiay, T. J. (2004). *Dasar Teori Antrian untuk Kehidupan Nyata*. Andi Offset.
+
+Lestari, S. (2021). Usulan Model Sistem Antrian Dengan Pendekatan Teori Antrian dan Simulasi. *Jurnal Ilmiah Fakultas Teknik*, *2*(2), 174–179.
+
+Pratama, M. A., & Indratno, S. (2020). Unified Modeling Language (UML) dalam Pengembangan Perangkat Lunak: Konsep, Teknik, dan Aplikasinya. *Jurnal Teknologi Informasi dan Komunikasi*, *9*(1), 45–58.
+
+Sari, I. P., Batubara, I. H., Ramadhani, F., & Wardani, S. (2022). Perancangan Sistem Antrian dengan Metode First In First Out (FIFO). *sudo Jurnal Teknik Informatika*, *1*(3), 116–123.
+
+Sauro, J., & Lewis, J. R. (2018). *Quantifying the User Experience: Practical Statistics for User Research* (2nd ed.). Morgan Kaufmann.
+
+Soewito, B., Christian, Gunawan, F. E., Diana, & Kusuma, I. G. P. (2019). WebSocket to Support Real Time Smart Home Applications. *Procedia Computer Science*, *157*, 560–566.
+
+Syarif, A. (2020). Prototipe Sistem Informasi Penilaian Prestasi Mahasiswa Berbasis Web. *Jurnal Sekretari & Administrasi (Serasi)*, *18*(2), 46–56.
+
+Tuloli, M. S., Patalangi, R., & Takdir, R. (2022). Pengukuran Tingkat Usability Sistem Aplikasi e-Rapor Menggunakan Metode Usability Testing dan SUS. *Jambura Journal of Informatics*, *4*(1), 13–26.
+
+Zalukhu, O., Lubis, M. D. S., & Sabila, P. C. (2026). Perancangan Sistem Informasi Stok Barang Masuk dan Barang Keluar dengan Menggunakan Metode Fifo Berbasis Web. *RIGGS: Journal of Artificial Intelligence and Digital Business*, *5*(2), 8973–8984.
